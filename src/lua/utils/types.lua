@@ -46,6 +46,7 @@
 ---@field discards_used integer? Number of discards used in this round
 ---@field reroll_cost integer? Current cost to reroll the shop
 ---@field chips integer? Current chips scored in this round
+---@field most_played_poker_hand string? Most-played poker hand the client records (The Ox)
 
 ---@class Blind
 ---@field type Blind.Type Type of the blind

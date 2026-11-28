@@ -501,6 +501,11 @@ local function extract_round_info()
     round.chips = G.GAME.chips
   end
 
+  -- The Ox compares against the most-played hand stored on current_round.
+  if G.GAME.current_round.most_played_poker_hand then
+    round.most_played_poker_hand = G.GAME.current_round.most_played_poker_hand
+  end
+
   return round
 end
 
@@ -829,6 +834,9 @@ function gamestate.get_gamestate()
         effect = G.GAME.blind.effect or "",
         -- The Mouth stores the first hand type played this round here.
         only_hand = G.GAME.blind.only_hand or nil,
+        -- Generic disable flag: Luchador was sold, or Verdant Leaf's Joker
+        -- sale (either cause disables the active boss).
+        disabled = G.GAME.blind.disabled or false,
         -- The Eye stores the hand types already played this round here.
         hands = G.GAME.blind.name == "The Eye"
           and (G.GAME.blind.hands or {})
