@@ -28,10 +28,25 @@ return {
 
     local responded = false
     local cash_started = false
+    local wait_since = nil
+    local wait_logged = false
     local function respond()
       if responded then return end
       responded = true
       send_response(BB_GAMESTATE.get_gamestate())
+    end
+
+    -- Only the `base` queue holds the round-evaluation row/animation
+    -- callbacks. The unlock/achievement/tutorial/other queues can stay
+    -- pending for seconds (or until the player dismisses an overlay), and
+    -- waiting on them here left the endpoint hanging on the cash-out screen.
+    local function base_queue_idle(exclude)
+      for _, event in ipairs(G.E_MANAGER.queues.base or {}) do
+        if event ~= exclude and not event.complete then
+          return false, event
+        end
+      end
+      return true
     end
 
     -- Wait for the round-evaluation UI to finish its row/dollar callbacks
@@ -45,29 +60,48 @@ return {
       created_on_pause = true,
       func = function()
         if responded then return true end
+        if cash_started then
+          -- The cash-out is in flight. Wait for the shop to be built and for
+          -- its entrance callbacks to finish so the returned state contains
+          -- the stocked shop (and `next_round` cannot race those callbacks).
+          if G.STATE == G.STATES.SHOP then
+            if G.STATE_COMPLETE and base_queue_idle(cash_event) then
+              sendDebugMessage("Return cash_out() - reached SHOP state", "BB.ENDPOINTS")
+              respond()
+              return true
+            end
+            return false
+          end
+          if G.STATE == G.STATES.ROUND_EVAL then
+            -- Still transitioning out of round eval.
+            return false
+          end
+          -- The user or another action advanced past the shop.
+          respond()
+          return true
+        end
         if G.STATE ~= G.STATES.ROUND_EVAL then
           -- The user or a previous action already advanced past round eval.
           respond()
           return true
         end
-        if cash_started then
-          if G.STATE == G.STATES.SHOP and G.STATE_COMPLETE then
-            sendDebugMessage("Return cash_out() - reached SHOP state", "BB.ENDPOINTS")
-            respond()
-            return true
-          end
-          return false
-        end
         if not G.round_eval or not G.STATE_COMPLETE or G.CONTROLLER.locked then
           return false
         end
-        for _, queue in pairs(G.E_MANAGER.queues) do
-          for _, event in ipairs(queue) do
-            if event ~= cash_event and not event.complete then
-              return false
-            end
+        local idle, pending = base_queue_idle(cash_event)
+        if not idle then
+          wait_since = wait_since or G.TIMERS.REAL
+          if not wait_logged and G.TIMERS.REAL - wait_since > 3 then
+            wait_logged = true
+            sendDebugMessage(
+              "cash_out waiting for round-eval event: trigger="
+                .. tostring(pending and pending.trigger),
+              "BB.ENDPOINTS"
+            )
           end
+          return false
         end
+        wait_since = nil
         G.FUNCS.cash_out({ config = {} })
         cash_started = true
         return false
