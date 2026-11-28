@@ -28,6 +28,7 @@ return {
 
     local responded = false
     local leaving = false
+    local shop_seen_at = nil
     local wait_since = nil
     local wait_logged = false
 
@@ -37,17 +38,21 @@ return {
       send_response(BB_GAMESTATE.get_gamestate())
     end
 
-    -- Only the `base` queue holds the shop's entrance callbacks. Those
-    -- callbacks index `G.shop`, and `toggle_shop` nils it out after 0.5s;
-    -- calling it while they are still pending crashes the game with
-    -- "attempt to index field 'shop' (a nil value)".
-    local function base_queue_idle(exclude)
+    -- The `base` queue also holds long-lived `immediate` events that never
+    -- complete (e.g. the background-spin animation). The shop's entrance
+    -- callback uses `after`, so wait for delayed events only.
+    local WAIT_TIMEOUT = 5
+    local function pending_delayed_event(exclude)
       for _, event in ipairs(G.E_MANAGER.queues.base or {}) do
-        if event ~= exclude and not event.complete then
-          return false, event
+        if
+          event ~= exclude
+          and not event.complete
+          and (event.trigger == "after" or event.trigger == "before")
+        then
+          return event
         end
       end
-      return true
+      return nil
     end
 
     local leave_event
@@ -93,21 +98,31 @@ return {
 
         -- The shop may still be under construction right after a cash-out.
         if not G.shop or not G.STATE_COMPLETE or G.CONTROLLER.locked then
+          shop_seen_at = nil
           return false
         end
 
-        local idle, pending = base_queue_idle(leave_event)
-        if not idle then
+        -- `toggle_shop` nils `G.shop` after 0.5s while the shop entrance
+        -- callback still indexes it. Give that callback a moment to run, then
+        -- wait for any remaining delayed shop events before leaving.
+        shop_seen_at = shop_seen_at or G.TIMERS.REAL
+        if G.TIMERS.REAL - shop_seen_at < 0.2 then
+          return false
+        end
+        local pending = pending_delayed_event(leave_event)
+        if pending then
           wait_since = wait_since or G.TIMERS.REAL
-          if not wait_logged and G.TIMERS.REAL - wait_since > 3 then
+          local waited = G.TIMERS.REAL - wait_since
+          if not wait_logged and waited > 3 then
             wait_logged = true
             sendDebugMessage(
-              "next_round waiting for shop event: trigger="
-                .. tostring(pending and pending.trigger),
+              "next_round waiting for shop event: trigger=" .. tostring(pending.trigger),
               "BB.ENDPOINTS"
             )
           end
-          return false
+          if waited < WAIT_TIMEOUT then
+            return false
+          end
         end
         wait_since = nil
         G.FUNCS.toggle_shop({})

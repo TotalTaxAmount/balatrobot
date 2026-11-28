@@ -4,6 +4,45 @@ assert(SMODS.load_file("src/lua/settings.lua"))() -- define BB_SETTINGS
 -- Configure Balatro with appropriate settings from environment variables
 BB_SETTINGS.setup()
 
+-- Guard shop-entrance callbacks. `Game:update_shop` queues callbacks that
+-- index `G.shop`, while `toggle_shop` removes it after 0.5s. If one of those
+-- callbacks is delayed past that (e.g. behind a blocking event) it crashes
+-- with "attempt to index field 'shop' (a nil value)". Wrap events created by
+-- the shop update, and events they create in turn, so they complete
+-- harmlessly once the shop is already gone. Unlike the round-eval UI, these
+-- callbacks only read `G.shop`; they never create it.
+if Game and Game.update_shop and EventManager and not Game.__bb_shop_guard then
+  local in_shop_update = false
+  local original_update_shop = Game.update_shop
+  Game.update_shop = function(self, dt)
+    in_shop_update = true
+    local ok, result = pcall(original_update_shop, self, dt)
+    in_shop_update = false
+    if not ok then error(result) end
+    return result
+  end
+  Game.__bb_shop_guard = true
+
+  local original_add_event = EventManager.add_event
+  EventManager.add_event = function(self, event, queue, front)
+    if in_shop_update and event and event.func then
+      local func = event.func
+      event.func = function(...)
+        if G.shop == nil then
+          return true
+        end
+        local previous = in_shop_update
+        in_shop_update = true
+        local ok, result = pcall(func, ...)
+        in_shop_update = previous
+        if not ok then error(result) end
+        return result
+      end
+    end
+    return original_add_event(self, event, queue, front)
+  end
+end
+
 -- Endpoints for the BalatroBot API
 BB_ENDPOINTS = {
   -- Health endpoint
