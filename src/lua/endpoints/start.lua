@@ -112,7 +112,11 @@ return {
       for _, deck_data in pairs(G.P_CENTER_POOLS.Back) do
         if deck_data.name == deck_name then
           sendDebugMessage("Setting deck to: " .. deck_data.name .. " (from enum: " .. args.deck .. ")", "BB.ENDPOINTS")
+          G.GAME.selected_back = G.GAME.selected_back or Back(deck_data)
           G.GAME.selected_back:change_to(deck_data)
+          -- Steamodded may leave viewed_back unset until the run-setup UI
+          -- builds it; start() must work without that UI.
+          G.GAME.viewed_back = G.GAME.viewed_back or Back(deck_data)
           G.GAME.viewed_back:change_to(deck_data)
           deck_found = true
           break
