@@ -608,6 +608,35 @@ local function get_tag_info(tag_key)
   return result
 end
 
+---Extracts the tags currently banked in `G.GAME.tags`.
+---Each entry keeps the save id (`key`), localized name/effect, and the
+---scalar per-instance `ability` table (Orbital stores its target hand in
+---`ability.orbital_hand`).
+---@return table[] tags Banked tags, oldest first
+local function get_banked_tags()
+  local tags = {}
+  if not G.GAME or type(G.GAME.tags) ~= "table" then
+    return tags
+  end
+
+  for _, tag in ipairs(G.GAME.tags) do
+    local key = tag.key
+    local info = key and get_tag_info(key) or nil
+    local name = tag.name
+    if not name or name == "" then
+      name = info and info.name or ""
+    end
+    tags[#tags + 1] = {
+      key = key,
+      name = name,
+      effect = info and info.effect or "",
+      ability = sanitize_ability(tag.ability, 0) or {},
+    }
+  end
+
+  return tags
+end
+
 ---Converts game blind status to uppercase enum
 ---@param status string Game status (e.g., "Defeated", "Current", "Select")
 ---@return string uppercase_status Uppercase status enum (e.g., "DEFEATED", "CURRENT", "SELECT")
@@ -696,6 +725,7 @@ function gamestate.get_blinds_info()
     local small_tag_key = G.GAME.round_resets.blind_tags and G.GAME.round_resets.blind_tags.Small
     if small_tag_key then
       local tag_info = get_tag_info(small_tag_key)
+      blinds.small.tag_key = small_tag_key
       blinds.small.tag_name = tag_info.name
       blinds.small.tag_effect = tag_info.effect
     end
@@ -721,6 +751,7 @@ function gamestate.get_blinds_info()
     local big_tag_key = G.GAME.round_resets.blind_tags and G.GAME.round_resets.blind_tags.Big
     if big_tag_key then
       local tag_info = get_tag_info(big_tag_key)
+      blinds.big.tag_key = big_tag_key
       blinds.big.tag_name = tag_info.name
       blinds.big.tag_effect = tag_info.effect
     end
@@ -819,6 +850,9 @@ function gamestate.get_gamestate()
 
     -- Blinds info
     state_data.blinds = gamestate.get_blinds_info()
+
+    -- Banked tags (small/big blind tags stay on the blind objects).
+    state_data.tags = get_banked_tags()
 
     -- Active blind object. `blinds` describes the blind choices; this is the
     -- blind actually being played (its boss key and real chip target).
