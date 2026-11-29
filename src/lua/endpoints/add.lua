@@ -161,7 +161,14 @@ return {
     },
   },
 
-  requires_state = { G.STATES.SELECTING_HAND, G.STATES.SHOP, G.STATES.ROUND_EVAL },
+  -- BLIND_SELECT is needed to set up Jokers before a forced boss such as
+  -- Amber Acorn applies its blind-start hide/shuffle.
+  requires_state = {
+    G.STATES.BLIND_SELECT,
+    G.STATES.SELECTING_HAND,
+    G.STATES.SHOP,
+    G.STATES.ROUND_EVAL,
+  },
 
   ---@param args Request.Endpoint.Add.Params
   ---@param send_response fun(response: Response.Endpoint)
@@ -480,7 +487,8 @@ return {
 
         -- Check valid state (still in one of the allowed states)
         local valid_state = (
-          G.STATE == G.STATES.SHOP
+          G.STATE == G.STATES.BLIND_SELECT
+          or G.STATE == G.STATES.SHOP
           or G.STATE == G.STATES.SELECTING_HAND
           or G.STATE == G.STATES.ROUND_EVAL
         )
