@@ -70,6 +70,14 @@
 ---@field limit integer Maximum number of cards allowed in this area
 ---@field highlighted_limit integer? Maximum number of cards that can be highlighted (hand area only)
 ---@field cards Card[] Array of cards in this area
+---@field pack_choices integer? Picks remaining in an open booster (Mega packs start at 2)
+---@field pack_size integer? Card count of an open booster
+---@field booster GameState.Booster? Metadata for the open booster
+
+---@class GameState.Booster
+---@field key string? Save id of the booster (e.g., "p_arcana_mega_1")
+---@field name string? Display name of the booster (e.g., "Mega Arcana Pack")
+---@field size integer? Number of cards in the booster
 
 ---@class Card
 ---@field id integer Unique identifier for the card (sort_id)

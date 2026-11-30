@@ -784,6 +784,32 @@ function gamestate.get_blinds_info()
 end
 
 -- ==========================================================================
+-- Active Booster Tracking
+-- ==========================================================================
+
+---The game drops the opened booster card and does not keep its center key in
+---any readable place afterwards, but `G.GAME.pack_choices`/`G.GAME.pack_size`
+---still describe the open pack. Hook `Card:open` so the gamestate can also
+---report which booster (key/name/size) is open, which disambiguates Jumbo vs
+---Mega packs without guessing from contents.
+local active_booster = nil
+
+if Card and Card.open and not Card.__bb_gamestate_booster_hook then
+  local original_open = Card.open
+  Card.open = function(self, ...)
+    if self and self.ability and self.ability.set == "Booster" then
+      active_booster = {
+        key = self.config and self.config.center and self.config.center.key or nil,
+        name = self.ability.name or nil,
+        size = self.ability.extra,
+      }
+    end
+    return original_open(self, ...)
+  end
+  Card.__bb_gamestate_booster_hook = true
+end
+
+-- ==========================================================================
 -- Main Gamestate Extractor
 -- ==========================================================================
 
@@ -914,6 +940,25 @@ function gamestate.get_gamestate()
   -- Pack cards area (available during pack opening phases)
   if G.pack_cards and not G.pack_cards.REMOVED then
     state_data.pack = extract_area(G.pack_cards)
+    -- Booster metadata: `pack_choices` is the number of picks left (Mega
+    -- packs start at 2 and decrement after each pick), `pack_size` is the
+    -- content count, and `booster` is the center recorded by the Card:open
+    -- hook above.
+    if G.GAME then
+      if type(G.GAME.pack_choices) == "number" then
+        state_data.pack.pack_choices = G.GAME.pack_choices
+      end
+      if type(G.GAME.pack_size) == "number" then
+        state_data.pack.pack_size = G.GAME.pack_size
+      end
+    end
+    if active_booster then
+      state_data.pack.booster = {
+        key = active_booster.key,
+        name = active_booster.name,
+        size = active_booster.size,
+      }
+    end
   end
 
   return state_data
