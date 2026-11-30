@@ -836,6 +836,12 @@ function gamestate.get_gamestate()
     state_data.skips = G.GAME.skips or 0
     state_data.money = G.GAME.dollars or 0
     state_data.won = G.GAME.won
+    -- The blind selectable at BLIND_SELECT (`Small`/`Big`/`Boss`). Nil once
+    -- a blind is selected, so the simulator uses it only at BLIND_SELECT.
+    state_data.blind_on_deck = G.GAME.blind_on_deck or nil
+    -- Run-level unused-discard total used by the Garbage tag. It is not
+    -- derivable from the current round counters.
+    state_data.unused_discards = G.GAME.unused_discards or 0
 
     -- Deck (optional)
     if G.GAME.selected_back and G.GAME.selected_back.effect and G.GAME.selected_back.effect.center then

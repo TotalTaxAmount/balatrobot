@@ -16,6 +16,8 @@
 ---@field round_num integer Current round number
 ---@field ante_num integer Current ante number
 ---@field money integer Current money amount
+---@field blind_on_deck string? The blind selectable at BLIND_SELECT (`Small`/`Big`/`Boss`)
+---@field unused_discards integer Run-level unused-discard total (Garbage tag)
 ---@field used_vouchers table<string, string>? Vouchers used (name -> description)
 ---@field hands table<string, Hand>? Poker hands information
 ---@field round Round? Current round state
