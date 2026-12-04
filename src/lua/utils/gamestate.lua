@@ -843,6 +843,19 @@ function gamestate.get_gamestate()
     -- derivable from the current round counters.
     state_data.unused_discards = G.GAME.unused_discards or 0
 
+    -- Run-level consumable usage totals (Tarot/Planet/Spectral counters).
+    -- Fortune Teller reads the Tarot total directly instead of scraping the
+    -- display text for "Currently +N".
+    if G.GAME.consumeable_usage_total then
+      local usage = {}
+      for key, value in pairs(G.GAME.consumeable_usage_total) do
+        if type(key) == "string" and type(value) == "number" then
+          usage[key] = value
+        end
+      end
+      state_data.consumeable_usage_total = usage
+    end
+
     -- Deck (optional)
     if G.GAME.selected_back and G.GAME.selected_back.effect and G.GAME.selected_back.effect.center then
       local deck_key = G.GAME.selected_back.effect.center.key
