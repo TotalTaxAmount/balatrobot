@@ -346,6 +346,34 @@ curl -X POST http://127.0.0.1:12346 \
 
 ---
 
+### `buy_and_use`
+
+Buy a targetless consumable card and use it immediately. This works when the
+consumable area is full, and does not leave the card in the consumable area.
+Target-requiring Tarots/Spectrals and hand-touching Spectrals are not eligible.
+
+**Parameters:**
+
+| Name   | Type    | Required | Description                                  |
+| ------ | ------- | -------- | -------------------------------------------- |
+| `card` | integer | Yes      | 0-based index of consumable card in the shop |
+
+**Returns:** [GameState](#gamestate-schema)
+
+**Errors:** `BAD_REQUEST`, `NOT_ALLOWED`
+
+**Required State:** `SHOP`
+
+**Example:**
+
+```bash
+curl -X POST http://127.0.0.1:12346 \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc": "2.0", "method": "buy_and_use", "params": {"card": 0}, "id": 1}'
+```
+
+---
+
 ### `pack`
 
 Select a card or skip a pack from an opened booster pack.
